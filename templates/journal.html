@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Journal{% endblock %}
+{% block body %}
+<h1>Journal</h1>
+<p class="muted">Your journal is private. The admin page never shows it, and you can export it any time.
+<form method="get" action="{{ url_for('export') }}" style="display:inline"><button class="ghost">Export my data</button></form></p>
+{% if flashback %}<div class="card"><h2>On this day</h2>
+  {% for e in flashback %}<div class="entry"><span class="muted">{{ e.day }}</span><br>{{ e.body }}</div>{% endfor %}</div>{% endif %}
+<div class="card">
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <textarea name="body" placeholder="What's on your mind?" required></textarea>
+    <p><button>Save entry</button></p></form>
+</div>
+<div class="card">
+  {% for e in entries %}
+  <div class="entry"><div class="row"><span class="muted">{{ e.created.replace('T', ' ') }}</span>
+    <form method="post" action="{{ url_for('journal_delete', eid=e.id) }}" style="margin-left:auto"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Delete</button></form></div>
+    {{ e.body }}</div>
+  {% else %}<p class="muted">Your entries will appear here.</p>{% endfor %}
+</div>
+{% endblock %}

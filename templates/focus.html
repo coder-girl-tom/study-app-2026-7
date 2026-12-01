@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Focus{% endblock %}
+{% block body %}
+<div class="row" style="justify-content:space-between"><b class="qtext">Focus</b><a href="{{ url_for('home') }}"><button type="button" class="ghost">Exit focus mode</button></a></div>
+<div class="card" style="text-align:center;margin-top:1.2rem" id="fm" data-csrf="{{ csrf }}">
+  <div class="row" style="justify-content:center"><button type="button" id="m-pomo">Pomodoro</button><button type="button" class="ghost" id="m-custom">Custom timer</button></div>
+  <p class="muted" id="phase" style="margin:1rem 0 0">Focus round 1</p>
+  <div class="bigtime" id="clock">25:00</div>
+  <input id="task" placeholder="Working on…" maxlength="100" style="width:100%;max-width:380px;text-align:center" aria-label="Working on">
+  <div class="row" style="justify-content:center;margin-top:1rem"><button type="button" id="go">Start</button><button type="button" class="ghost" id="skip">Skip</button><button type="button" class="ghost" id="reset">Reset</button></div></div>
+<div class="card"><h2>Timer settings</h2>
+  <div class="grid4"><label>Focus (min)<input id="s-focus" type="number" min="1" max="180"></label><label>Short break (min)<input id="s-short" type="number" min="1" max="60"></label>
+    <label>Long break (min)<input id="s-long" type="number" min="1" max="90"></label><label>Rounds before long break<input id="s-rounds" type="number" min="2" max="10"></label></div>
+  <div class="grid" style="margin-top:1rem;align-items:end"><label>Ringtone<select id="s-ring"><option value="bell">Soft bell</option><option value="chime">Chime</option><option value="beep">Digital beep</option><option value="birds">Birds</option><option value="silent">Silent</option></select></label>
+    <div class="row"><label>Volume <input id="s-vol" type="range" min="0" max="100" style="min-height:0"></label><button type="button" class="ghost" id="preview">Preview sound</button></div></div>
+  <p><label class="row"><input id="s-auto" type="checkbox"> Start the next round automatically</label></p>
+  <p class="muted" style="font-size:.85rem">In Custom timer mode there is one focus length and one break length (the short break). It rings when each ends. Finished focus rounds are saved and count toward your weekly report.</p></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='focus.js') }}"></script>{% endblock %}

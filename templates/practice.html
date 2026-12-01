@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "_parts.html" import mcq %}{% block title %}Practice weak topics{% endblock %}
+{% block body %}<h1>Practice your weak topics</h1>
+<p class="muted">Questions you got wrong and haven't answered correctly since.</p>
+{% for it in items %}{{ mcq(it, it.set_id, it.idx, loop.index) }}{% else %}<div class="card muted">Nothing here yet. Answer some MCQs first.</div>{% endfor %}
+<p><a href="{{ url_for('insights') }}">← Back to insights</a></p>
+{% endblock %}

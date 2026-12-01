@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Activate{% endblock %}
+{% block body %}<div class="center card"><h1>Activate your space</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="code" placeholder="Activation code (XXXX-XXXX-XXXX)" required autofocus autocomplete="off">
+<input name="name" placeholder="Your name" required>
+<input name="username" placeholder="Choose a username" required>
+<input name="password" type="password" placeholder="Choose a password (8+ characters)" required>
+<button>Activate</button></form>
+<p class="muted">Your code works once. Your year of access starts today.</p>
+<p class="muted">Already activated? <a href="{{ url_for('login') }}">Log in</a></p></div>{% endblock %}

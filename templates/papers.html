@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block title %}Past papers{% endblock %}
+{% block body %}
+<h1>Past papers</h1>
+<div class="grid4" style="margin-bottom:1.2rem">
+  <div class="card"><h2>Done</h2><span class="stat">{{ stats.done }}</span></div>
+  <div class="card"><h2>Left</h2><span class="stat">{{ stats.left }}</span></div>
+  <div class="card"><h2>Average</h2><span class="stat">{{ stats.avg ~ '%' if stats.avg is not none else '–' }}</span></div>
+  <div class="card"><h2>Best</h2><span class="stat">{{ stats.best ~ '%' if stats.best is not none else '–' }}</span></div>
+</div>
+
+<div class="card">
+  <h2>Add a paper to your list</h2>
+  <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="subject" list="subs" placeholder="Subject" required>
+    <datalist id="subs">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <input name="title" placeholder="Paper, e.g. FBISE Math 2023" required style="min-width:240px">
+    <button>Add</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Left to do</h2>
+  {% for p in todo %}
+  <div class="entry"><div class="row"><b>{{ p.subject }}</b><span>{{ p.title }}</span>
+    <form method="post" action="{{ url_for('paper_delete', pid=p.id) }}" style="margin-left:auto"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Remove</button></form></div>
+    <details class="rec"><summary>Record my result</summary>
+      <form method="post" action="{{ url_for('paper_done', pid=p.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="marks" type="number" step="0.5" min="0" placeholder="Marks" required>
+        <input name="out_of" type="number" step="0.5" min="1" placeholder="Out of" required>
+        <input name="minutes" type="number" min="0" placeholder="Minutes">
+        <input name="done_on" type="date" value="{{ today }}" required>
+        <input name="notes" placeholder="Notes (optional)" style="width:220px">
+        <button>Save result</button></form></details></div>
+  {% else %}<p class="muted">Nothing left. Add the papers you plan to attempt.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h2>Attempted</h2>
+  {% if done %}<table><tr><th>Subject</th><th>Paper</th><th>Date</th><th>Time</th><th>Score</th><th></th></tr>
+  {% for p in done %}<tr><td>{{ p.subject }}</td><td>{{ p.title }}</td><td>{{ p.done_on }}</td>
+    <td>{{ p.minutes ~ ' min' if p.minutes else '–' }}</td><td>{{ p.marks|round(1) }} / {{ p.out_of|round(1) }} ({{ p.pct }}%)</td>
+    <td><form method="post" action="{{ url_for('paper_delete', pid=p.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">✕</button></form></td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">Your attempted papers will appear here.</p>{% endif %}
+</div>
+
+{% if subj %}<div class="card"><h2>By subject</h2>
+  <table><tr><th>Subject</th><th>Done</th><th>Left</th><th>Average</th></tr>
+  {% for s in subj %}<tr><td>{{ s.name }}</td><td>{{ s.done }}</td><td>{{ s.left }}</td><td>{{ s.avg ~ '%' if s.avg is not none else '–' }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

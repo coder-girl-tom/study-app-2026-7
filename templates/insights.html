@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Insights{% endblock %}
+{% block body %}
+<h1>Insights</h1>
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Weekly report</h2>
+  <form method="post" action="{{ url_for('insights_report') }}">{{ csrf_input }}<button>Write this week's report</button></form></div>
+  {% if report %}<p class="tag" style="margin-top:.8rem">{{ report.created.replace('T', ' ') }}</p><div class="pre">{{ report.body }}</div>
+  {% else %}<p class="muted">Gemini reads your habits, focus time, mood, practice and journal for the week and reflects on it. Your journal text is sent to Gemini to write it.</p>{% endif %}</div>
+<div class="card"><h2>Weak topics</h2>
+  {% for w in weak %}<div class="row" style="justify-content:space-between;padding:.25rem 0"><span>{{ w.topic }} <span class="tag">{{ w.subject }}</span></span><span class="pill">{{ w.n }} missed</span></div>
+  {% else %}<p class="muted">None yet. Answer some MCQs or review some flashcards and they will show up here.</p>{% endfor %}
+  {% if weak %}<p><a href="{{ url_for('weak_practice') }}"><button type="button">Practice these</button></a> <a href="{{ url_for('review') }}"><button type="button" class="ghost">Review cards</button></a></p>{% endif %}</div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Philosophy corner</h2>
+  <form method="post" action="{{ url_for('philosophy_new') }}">{{ csrf_input }}<button class="ghost">{{ 'Ask me another question' if phil else 'Ask me a question' }}</button></form></div>
+  {% if phil %}<p class="qtext" style="margin-top:1rem">{{ phil.question }}</p>
+    {% if phil.answer %}<div class="bubble user">{{ phil.answer }}</div><div class="bubble assistant">{{ phil.reply }}</div>
+    {% else %}<form method="post" action="{{ url_for('philosophy_answer', pid=phil.id) }}">{{ csrf_input }}<textarea name="answer" placeholder="Write your answer" required></textarea><p><button>Send</button></p></form>{% endif %}
+  {% else %}<p class="muted">Gemini picks a question from your recent journal entries and challenges your thinking, like a Socratic partner.</p>{% endif %}</div>
+{% endblock %}

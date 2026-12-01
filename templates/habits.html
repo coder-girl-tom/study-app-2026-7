@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Routine{% endblock %}
+{% block body %}
+<h1>Routine</h1><p class="muted">The last 21 days. Tap a square to mark a day.</p>
+{% for h in grid %}<div class="card"><div class="row" style="justify-content:space-between"><b>{{ h.name }}</b>
+  <span class="row"><span class="tag">{{ h.streak }} day streak</span>
+  <form method="post" action="{{ url_for('habit_delete', hid=h.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete {{ h.name }}">✕</button></form></span></div>
+  <div class="heat">{% for day, done in h.cells %}<form method="post" action="{{ url_for('habit_toggle', hid=h.id) }}">{{ csrf_input }}<input type="hidden" name="day" value="{{ day }}">
+    <button class="h {{ 'on' if done }} {{ 'today' if day == today }}" title="{{ day }}" aria-label="{{ day }}{{ ', done' if done }}"></button></form>{% endfor %}</div></div>
+{% else %}<div class="card muted">Nothing yet. Try "Wake up 6am", "2 hours of study", "SAT practice".</div>{% endfor %}
+<form method="post" class="row">{{ csrf_input }}<input name="name" placeholder="New habit" required><button>Add habit</button></form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Marks{% endblock %}
+{% block body %}
+<h1>Marks</h1><p class="muted">Your results in one place: tests you log, past papers and mock exams.</p>
+<div class="card"><h2>By subject</h2>
+  {% if subj %}<table><tr><th>Subject</th><th>Latest</th><th>Target</th><th>Trend</th><th>Results</th></tr>
+  {% for s in subj %}<tr><td>{{ s.name }}</td><td>{{ s.latest }}%</td><td>{{ s.target ~ '%' if s.target else '–' }}</td>
+    <td>{% if s.trend is none %}–{% else %}{{ '+' if s.trend > 0 }}{{ s.trend }}{% endif %}</td>
+    <td>{% if s.spark %}<svg width="120" height="30" role="img" aria-label="{{ s.name }} results over time" style="color:var(--accent)"><polyline points="{{ s.spark }}" fill="none" stroke="currentColor" stroke-width="2"/></svg>{% else %}{{ s.n }}{% endif %}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">Add a result below, or record a past paper or a mock exam.</p>{% endif %}</div>
+<div class="grid">
+<div class="card"><h2>Add a result</h2><form method="post" action="{{ url_for('marks_add') }}">{{ csrf_input }}
+  <input name="subject" list="msubs" placeholder="Subject or exam" required style="width:100%;margin-bottom:.5rem"><datalist id="msubs">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+  <input name="label" placeholder="Test name (optional)" style="width:100%;margin-bottom:.5rem">
+  <div class="row"><input name="marks" type="number" step="0.5" min="0" placeholder="Marks" required style="width:110px"><input name="out_of" type="number" step="0.5" min="1" placeholder="Out of" required style="width:110px"><input type="date" name="on_date" value="{{ today }}" required></div>
+  <p><button>Save result</button></p></form></div>
+<div class="card"><h2>Set a target</h2><form method="post" action="{{ url_for('marks_target') }}" class="row">{{ csrf_input }}
+  <input name="subject" list="msubs" placeholder="Subject" required><input name="pct" type="number" step="1" min="1" max="100" placeholder="Target %" required style="width:110px"><button>Save</button></form></div>
+</div>
+<div class="card"><h2>Recent results</h2>
+  <table>{% for r in recent %}<tr><td>{{ r[1] }}</td><td>{{ r[0] }}</td><td>{{ r[3] }} <span class="tag">{{ r[4] }}</span></td><td>{{ r[2]|round(1) }}%</td>
+    <td>{% if r[5] %}<form method="post" action="{{ url_for('marks_delete', mid=r[5]) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete">✕</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

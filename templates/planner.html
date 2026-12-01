@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Planner{% endblock %}
+{% block body %}
+<h1>Planner</h1>
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Today's plan</h2>
+  <form method="post" action="{{ url_for('plan_today') }}">{{ csrf_input }}<button>Suggest today's plan</button></form></div>
+  {% if plan %}<p class="tag" style="margin-top:.8rem">{{ plan.created.replace('T', ' ') }}</p><div class="pre">{{ plan.body }}</div>
+  {% else %}<p class="muted">Gemini balances your exams by how close they are and by your weak topics. It uses your countdowns, weak topics and open tasks.</p>{% endif %}</div>
+<div class="card"><h2>Tasks</h2>
+  <table>{% for t in tasks %}<tr><td>{{ t.title }}{% if t.subject %} <span class="tag">{{ t.subject }}</span>{% endif %}{% if t.due %} <span class="muted">due {{ t.due }}</span>{% endif %}</td>
+    <td><form method="post" action="{{ url_for('task_next', tid=t.id) }}">{{ csrf_input }}<button class="ghost">{{ t.status|capitalize }}</button></form></td>
+    <td><form method="post" action="{{ url_for('task_delete', tid=t.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete">✕</button></form></td></tr>
+  {% else %}<tr><td class="muted">No tasks yet.</td></tr>{% endfor %}</table>
+  <form method="post" action="{{ url_for('task_add') }}" class="row" style="margin-top:.8rem">{{ csrf_input }}
+    <input name="title" placeholder="New task" required style="flex:1 1 220px"><input name="subject" list="subs" placeholder="Subject"><datalist id="subs">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <input type="date" name="due" aria-label="Due date"><button>Add</button></form></div>
+<div class="card"><h2>Weekly timetable</h2>
+  <div class="days">{% for name in days %}<div><b>{{ name[:3] }}</b>
+    {% for s in by_day[loop.index0] %}<div class="slotbox">{{ s.starts }}–{{ s.ends }} {{ s.title }}
+      <form method="post" action="{{ url_for('slot_delete', sid=s.id) }}" style="display:inline">{{ csrf_input }}<button class="ghost" style="min-height:0;padding:0 .4rem" aria-label="Remove">✕</button></form></div>{% endfor %}</div>{% endfor %}</div>
+  <form method="post" action="{{ url_for('slot_add') }}" class="row" style="margin-top:.8rem">{{ csrf_input }}
+    <select name="weekday" aria-label="Day">{% for name in days %}<option value="{{ loop.index0 }}">{{ name }}</option>{% endfor %}</select>
+    <input type="time" name="starts" required aria-label="Start"><input type="time" name="ends" required aria-label="End"><input name="title" placeholder="What" required><button>Add</button></form></div>
+<div class="card"><h2>University applications</h2>
+  {% for a in apps %}<form method="post" action="{{ url_for('app_update', aid=a.id) }}" class="entry">{{ csrf_input }}
+    <div class="row" style="justify-content:space-between"><b>{{ a.university }}</b><span class="row"><input type="date" name="deadline" value="{{ a.deadline or '' }}" aria-label="Deadline">
+      <select name="status" aria-label="Status">{% for st in statuses %}<option value="{{ st }}" {{ 'selected' if a.status == st }}>{{ st|capitalize }}</option>{% endfor %}</select></span></div>
+    <div class="row" style="margin-top:.4rem"><label class="row"><input type="checkbox" name="essay" {{ 'checked' if a.essay }}> Essay done</label><label class="row"><input type="checkbox" name="docs" {{ 'checked' if a.docs }}> Documents ready</label>
+      <input name="notes" value="{{ a.notes }}" placeholder="Notes" style="flex:1 1 200px"><button>Save</button>
+      <button class="ghost" formaction="{{ url_for('app_delete', aid=a.id) }}" formnovalidate>Delete</button></div></form>
+  {% else %}<p class="muted">No applications yet.</p>{% endfor %}
+  <form method="post" action="{{ url_for('app_add') }}" class="row" style="margin-top:.8rem">{{ csrf_input }}<input name="university" placeholder="University" required><input type="date" name="deadline" aria-label="Deadline"><button>Add</button></form></div>
+{% endblock %}

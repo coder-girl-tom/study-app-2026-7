@@ -1,0 +1,36 @@
+{% macro nav(ep, label) %}<a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep or (request.endpoint or '').startswith(ep + '_') }}">{{ label }}</a>{% endmacro -%}
+<!doctype html>
+<html lang="en" data-theme="{{ user.theme if user else 'brown' }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{% block title %}My Space{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user and not bare %}
+<div class="shell">
+<nav class="side">
+  <div class="brand">My Space</div>
+  <small>Daily</small>{{ nav('home', 'Home') }}{{ nav('habits', 'Routine') }}{{ nav('journal', 'Journal') }}{{ nav('focus', 'Focus mode') }}
+  <small>Study</small>{{ nav('study', 'Study sets') }}{{ nav('review', 'Review cards') }}{{ nav('papers', 'Past papers') }}{{ nav('mock', 'Mock exams') }}{{ nav('ask', 'Ask Gemini') }}
+  <small>Plan</small>{{ nav('planner', 'Planner') }}{{ nav('marks', 'Marks') }}
+  <small>You</small>{{ nav('insights', 'Insights') }}{{ nav('media', 'Music and videos') }}{{ nav('personal', 'Personal') }}
+  <form method="post" action="{{ url_for('logout') }}">{{ csrf_input }}<button class="ghost" style="width:100%">Log out</button></form>
+</nav>
+<div class="content"><main>
+{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+{% block body %}{% endblock %}
+</main></div></div>
+{% else %}
+<main class="{{ 'bare' if bare else '' }}">
+{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+{% block body_plain %}{{ self.body() }}{% endblock %}
+</main>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

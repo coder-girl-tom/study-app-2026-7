@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Mock exams{% endblock %}
+{% block body %}
+<h1>Mock exams</h1><p class="muted">Gemini builds a timed paper from your material in the shape of the FBISE HSSC-I paper. Part 1 is MCQs, part 2 is written.</p>
+<div class="card"><h2>New mock exam</h2>
+<form method="post" enctype="multipart/form-data">{{ csrf_input }}
+  <div class="row"><select name="subject" id="subj">{% for k, v in subjects.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <label class="row">Part 1 minutes <input name="m1" type="number" min="5" max="300" value="25" style="width:90px"></label>
+    <label class="row">Part 2 minutes <input name="m2" type="number" min="5" max="300" value="155" style="width:90px"></label></div>
+  <p class="muted" style="font-size:.85rem">Computer Science and Physics mocks are shortened to 25 MCQs (the real paper has 80). Change the minutes if you like.</p>
+  {% if mats %}<p class="muted">Use these files:</p><div class="row">{% for f in mats %}<label class="row"><input type="checkbox" name="mat" value="{{ f.id }}" {{ 'checked' if loop.first }}> {{ f.name }}</label>{% endfor %}</div>{% endif %}
+  <p class="muted">Or add new material:</p><input type="file" name="pdf" accept="application/pdf"><textarea name="text" placeholder="…or paste notes" style="min-height:90px;margin-top:.5rem"></textarea>
+  <p><button id="mk">Build my mock exam</button> <span class="muted" id="wait" hidden>Building, this can take a few minutes…</span></p>
+  <p class="muted" style="font-size:.85rem">Your material is sent to Gemini to write the questions.</p></form></div>
+<div class="card"><h2>Your mocks</h2>
+{% for r in rows %}<div class="row" style="justify-content:space-between;padding:.3rem 0"><a href="{{ url_for('mock_view', mid=r.id) }}">{{ r.title }}</a>
+  <span class="tag">{% if r.mcq_score is not none %}MCQs {{ r.mcq_score }}/{{ r.mcq_out }}{% elif r.started %}in progress{% else %}not started{% endif %}</span>
+  <form method="post" action="{{ url_for('mock_delete', mid=r.id) }}">{{ csrf_input }}<button class="ghost">Delete</button></form></div>
+{% else %}<p class="muted">No mock exams yet.</p>{% endfor %}</div>
+<script>document.querySelector('form').addEventListener('submit',()=>{document.getElementById('mk').disabled=true;document.getElementById('wait').hidden=false;});</script>
+{% endblock %}

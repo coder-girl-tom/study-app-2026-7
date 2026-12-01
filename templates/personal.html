@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Personal{% endblock %}
+{% block body %}
+<h1>Personal</h1>
+<div class="card"><h2>Time capsule</h2><p class="muted">Write a letter to your future self. It stays locked until the date you pick.</p>
+  {% for c in caps %}<div class="entry"><div class="row" style="justify-content:space-between"><b>{{ c.title }}</b><span class="row"><span class="tag">{{ 'Opens ' ~ c.unlock_on if c.unlock_on > today else 'Unlocked ' ~ c.unlock_on }}</span>
+    <form method="post" action="{{ url_for('capsule_delete', cid=c.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete">✕</button></form></span></div>
+    {% if c.unlock_on > today %}<span class="muted">Locked until {{ c.unlock_on }}.</span>{% else %}{{ c.body }}{% endif %}</div>{% endfor %}
+  <form method="post" action="{{ url_for('capsule_add') }}" style="margin-top:.8rem">{{ csrf_input }}
+    <div class="row"><input name="title" placeholder="Title" required style="flex:1 1 200px"><input type="date" name="unlock_on" min="{{ min_date }}" required aria-label="Unlock date"></div>
+    <textarea name="body" placeholder="Dear future me…" required style="margin-top:.6rem"></textarea><p><button>Lock it away</button></p></form></div>
+<div class="grid">
+<div class="card"><h2>Future me</h2>
+  {% for i in items %}<div class="row" style="justify-content:space-between"><form method="post" action="{{ url_for('future_toggle', fid=i.id) }}" class="check">{{ csrf_input }}<button class="{{ 'on' if i.done }}" aria-label="Toggle"></button><span style="{{ 'text-decoration:line-through;color:var(--muted)' if i.done }}">{{ i.body }}</span></form>
+    <form method="post" action="{{ url_for('future_delete', fid=i.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete">✕</button></form></div>
+  {% else %}<p class="muted">Dream universities, goals, things to do after exams.</p>{% endfor %}
+  <form method="post" action="{{ url_for('future_add') }}" class="row" style="margin-top:.6rem">{{ csrf_input }}<input name="body" placeholder="Add something" required style="flex:1"><button>Add</button></form></div>
+<div class="card"><h2>Books, poems and quotes</h2>
+  {% for s in shelf %}<div class="entry"><div class="row" style="justify-content:space-between"><span><span class="tag">{{ s.kind }}</span> <b>{{ s.title }}</b></span>
+    <form method="post" action="{{ url_for('shelf_delete', sid=s.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete">✕</button></form></div>{% if s.note %}<span class="muted">{{ s.note }}</span>{% endif %}</div>
+  {% else %}<p class="muted">Keep what you are reading and what moves you.</p>{% endfor %}
+  <form method="post" action="{{ url_for('shelf_add') }}" style="margin-top:.6rem">{{ csrf_input }}
+    <div class="row"><select name="kind" aria-label="Type"><option value="book">Book</option><option value="poem">Poem</option><option value="quote">Quote</option></select><input name="title" placeholder="Title" required style="flex:1"></div>
+    <input name="note" placeholder="A note or the line you love" style="width:100%;margin-top:.5rem"><p><button>Add</button></p></form></div>
+</div>
+{% endblock %}

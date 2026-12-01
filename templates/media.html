@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Music and videos{% endblock %}
+{% block body %}
+<h1>Music and videos</h1><p class="muted">Paste a YouTube or Spotify link and play it here.</p>
+<div class="card"><form method="post" class="row">{{ csrf_input }}
+  <input name="url" placeholder="Paste a YouTube or Spotify link" required style="flex:1 1 300px"><input name="title" placeholder="Title (optional)">
+  <select name="kind" aria-label="Type"><option value="music">Music</option><option value="video">Study video</option></select><button>Add</button></form></div>
+<div class="card"><h2>Player</h2>
+  {% if embed %}<iframe class="player" src="{{ embed }}" title="{{ current.title }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+  {% else %}<p class="muted">Choose something below to play it here.</p>{% endif %}</div>
+<div class="grid">
+<div class="card"><h2>Music</h2>{% for r in music %}<div class="row" style="justify-content:space-between;padding:.25rem 0"><a href="{{ url_for('media', play=r.id) }}">{{ r.title }}</a>
+  <form method="post" action="{{ url_for('media_delete', mid=r.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Remove {{ r.title }}">✕</button></form></div>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}</div>
+<div class="card"><h2>Study videos</h2>{% for r in videos %}<div class="row" style="justify-content:space-between;padding:.25rem 0"><a href="{{ url_for('media', play=r.id) }}">{{ r.title }}</a>
+  <form method="post" action="{{ url_for('media_delete', mid=r.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Remove {{ r.title }}">✕</button></form></div>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}</div>
+</div>
+<p class="muted" style="font-size:.85rem">Playing a link loads YouTube or Spotify, which may use their own cookies.</p>
+{% endblock %}

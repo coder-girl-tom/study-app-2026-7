@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_parts.html" import mcq, card %}{% block title %}{{ s.title }}{% endblock %}
+{% block body %}
+<p><a href="{{ url_for('study') }}">← Back</a></p>
+<h1>{{ s.title }}</h1>
+<p class="tag">{{ tracks[s.track].name }} · {{ kinds[s.kind] }} · {{ items|length }} items</p>
+{% if s.kind == 'mcqs' %}{% for it in items %}{{ mcq(it, s.id, loop.index0, loop.index) }}{% endfor %}
+{% elif s.kind == 'flashcards' %}{% for it in items %}{{ card(it, s.id, loop.index0) }}{% endfor %}
+{% elif s.kind == 'conceptual' %}
+  {% for it in items %}<div class="fc"><div class="qtext">{{ loop.index }}. {{ it.q }}</div>
+    {% if it.hint %}<details><summary>Hint</summary><div class="ans">{{ it.hint }}</div></details>{% endif %}
+    <details><summary>Model answer</summary><div class="ans">{{ it.model_answer }}</div></details></div>{% endfor %}
+{% else %}
+  {% for it in items %}<div class="fc"><div class="qtext">{{ loop.index }}. {{ it.q }} {% if it.marks %}<span class="tag">({{ it.marks }} marks)</span>{% endif %}</div>
+    <details><summary>Model answer</summary><div class="ans">{{ it.model_answer }}</div></details></div>{% endfor %}
+{% endif %}
+{% endblock %}

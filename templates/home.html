@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="cover" aria-hidden="true"></div>
+<h1>{{ greet }}, {{ user.name }}.</h1>
+<p class="muted">{{ streak }} day streak · {{ focus_min }} focus minutes today{% if due_cards %} · <a href="{{ url_for('review') }}">{{ due_cards }} card{{ 's' if due_cards != 1 }} to review</a>{% endif %}</p>
+<div class="card"><p class="qtext" style="font-style:italic;margin:0">“{{ quote[0] }}”</p><p class="muted" style="margin:.4rem 0 0">{{ quote[1] }}</p></div>
+<div class="grid3">
+  <div class="card"><h2>Mood today</h2>
+    <form method="post" action="{{ url_for('set_mood') }}" class="moods row">{{ csrf_input }}
+      {% for k, e in moods.items() %}<button name="mood" value="{{ k }}" class="{{ 'on' if mood == k }}" aria-label="Mood {{ k }} of 5">{{ e }}</button>{% endfor %}</form></div>
+  <div class="card"><h2>Today's routine</h2>
+    {% for h in habits %}<form method="post" action="{{ url_for('habit_toggle', hid=h.id) }}" class="check">{{ csrf_input }}
+      <button class="{{ 'on' if h.done }}" aria-label="Toggle {{ h.name }}"></button><span>{{ h.name }}</span></form>
+    {% else %}<p class="muted">No habits yet. <a href="{{ url_for('habits') }}">Add some</a>.</p>{% endfor %}</div>
+  <div class="card"><h2>Countdowns</h2>
+    {% for c in countdowns %}<div class="row" style="justify-content:space-between"><span>{{ c.title }}</span><span class="big">{{ c.left if c.left >= 0 else 'Done' }}{{ ' days' if c.left >= 0 }}</span>
+      <form method="post" action="{{ url_for('countdown_delete', cid=c.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Remove">✕</button></form></div>
+    {% else %}<p class="muted">Add your exam dates.</p>{% endfor %}
+    <form method="post" action="{{ url_for('countdown_add') }}" class="row" style="margin-top:.8rem">{{ csrf_input }}
+      <input name="title" placeholder="e.g. SAT" required style="width:110px"><input type="date" name="target_date" required><button>Add</button></form></div>
+</div>
+<div class="grid">
+  <div class="card"><h2>Open tasks</h2>
+    {% for t in tasks %}<form method="post" action="{{ url_for('task_next', tid=t.id) }}" class="row" style="justify-content:space-between">{{ csrf_input }}
+      <span>{{ t.title }}</span><button class="ghost">{{ t.status|capitalize }}</button></form>
+    {% else %}<p class="muted">Nothing open. <a href="{{ url_for('planner') }}">Plan your day</a>.</p>{% endfor %}</div>
+  <div class="card"><h2>Focus</h2><p class="muted">A timer with breaks and a ringtone, and nothing else on screen.</p>
+    <a href="{{ url_for('focus') }}"><button type="button">Start focus mode</button></a></div>
+</div>
+<div class="card"><h2>Make it yours</h2>
+  <form method="post" action="{{ url_for('set_theme') }}" class="row">{{ csrf_input }}
+    <select name="theme">{% for k, v in themes.items() %}<option value="{{ k }}" {{ 'selected' if user.theme == k }}>{{ v }}</option>{% endfor %}</select><button>Change theme</button></form></div>
+{% endblock %}

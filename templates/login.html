@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Log in{% endblock %}
+{% block body %}<div class="center card"><h1>Welcome back</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="username" placeholder="Username" required autofocus>
+<input name="password" type="password" placeholder="Password" required>
+<button>Log in</button></form>
+<p class="muted">Have an activation code? <a href="{{ url_for('activate') }}">Activate</a></p></div>{% endblock %}

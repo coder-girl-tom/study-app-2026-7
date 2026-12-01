@@ -1,0 +1,15 @@
+{% macro mcq(it, set_id, idx, num) %}
+<div class="card mcq" data-set="{{ set_id }}" data-q="{{ idx }}">
+  <p class="qtext">{{ num }}. {{ it.q }}</p>
+  {% for o in it.options %}<button type="button" class="opt" data-i="{{ loop.index0 }}"><i>{{ 'ABCD'[loop.index0] }}</i>{{ o }}</button>{% endfor %}
+  {% if it.hint %}<button type="button" class="ghost hint-btn">Hint</button><p class="muted hint" hidden>{{ it.hint }}</p>{% endif %}
+  <div class="fb" hidden></div>
+</div>
+{% endmacro %}
+{% macro card(it, set_id, idx) %}
+<div class="fc fcard" data-set="{{ set_id }}" data-idx="{{ idx }}">
+  <div class="qtext">{{ it.front }}</div>
+  <details><summary>Show answer</summary><div class="ans">{{ it.back }}</div></details>
+  <div class="rate"><button type="button" class="got">Got it</button><button type="button" class="ghost notyet">Not yet</button><span class="muted saved" hidden></span></div>
+</div>
+{% endmacro %}

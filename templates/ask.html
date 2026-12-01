@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Ask Gemini{% endblock %}
+{% block body %}
+<h1>Ask Gemini</h1><p class="muted">Gemini answers from the files you tick, and says which page it used.</p>
+<div class="grid" style="grid-template-columns:2fr 1fr;align-items:start">
+<div class="card"><h2>Conversation</h2>
+  {% for m in msgs %}<div class="bubble {{ m.role }}">{{ m.body }}</div>{% else %}<p class="muted">Ask your first question below.</p>{% endfor %}
+  <form method="post" id="askform">{{ csrf_input }}
+    <div class="row" style="margin-top:1rem"><input name="question" placeholder="Ask a question" required style="flex:1 1 260px"><button>Ask</button></div>
+    <div class="row" style="margin-top:.6rem">{% for f in mats %}<label class="row"><input type="checkbox" name="mat" value="{{ f.id }}" {{ 'checked' if loop.first }}> {{ f.name }}</label>{% endfor %}</div></form>
+  {% if msgs %}<form method="post" action="{{ url_for('ask_clear') }}" style="margin-top:.8rem">{{ csrf_input }}<button class="ghost">Clear conversation</button></form>{% endif %}</div>
+<div class="card"><h2>Add material</h2>
+  <form method="post" action="{{ url_for('ask_material') }}" enctype="multipart/form-data">{{ csrf_input }}
+    <input name="name" placeholder="Name (optional)" style="width:100%;margin-bottom:.6rem"><input type="file" name="pdf" accept="application/pdf" style="margin-bottom:.6rem">
+    <textarea name="text" placeholder="…or paste notes" style="min-height:90px"></textarea><p><button>Add</button></p></form>
+  {% for f in mats %}<div class="row" style="justify-content:space-between"><span>{{ f.name }}</span>
+    <form method="post" action="{{ url_for('ask_material_delete', mid=f.id) }}">{{ csrf_input }}<button class="ghost" aria-label="Delete {{ f.name }}">✕</button></form></div>{% endfor %}
+  <p class="muted" style="font-size:.85rem">Your questions and material are sent to Gemini to write the answers.</p></div>
+</div>
+{% endblock %}
