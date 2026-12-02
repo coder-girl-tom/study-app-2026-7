@@ -23,6 +23,11 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
 )
+_key = app.config["SECRET_KEY"]
+if (_key == "dev-only-change-me" or len(_key) < 24) and __name__ != "__main__" and os.environ.get("ALLOW_INSECURE_DEV") != "1":
+    # a known key would let anyone forge a login cookie
+    raise RuntimeError("Set SECRET_KEY to a long random string (24+ characters) in the environment.")
+
 hops = int(os.environ.get("PROXY_HOPS", "0") or 0)
 if hops:  # behind Cloudflare / a host proxy: trust that many X-Forwarded-* hops
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops)
@@ -376,7 +381,7 @@ def admin_required(view):
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     pw = os.environ.get("ADMIN_PASSWORD", "")
-    if not pw or app.config["SECRET_KEY"] == DEFAULT_KEY:
+    if len(pw) < 12 or app.config["SECRET_KEY"] == DEFAULT_KEY:
         return render_template("admin_login.html", disabled=True)
     if request.method == "POST":
         key = "admin:" + (request.remote_addr or "?")

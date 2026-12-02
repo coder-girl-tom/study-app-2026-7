@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Admin{% endblock %}
 {% block body %}<div class="center card"><h1>Admin</h1>
-{% if disabled %}<p class="muted">Admin is off. Set ADMIN_PASSWORD and a long SECRET_KEY in your .env file, then restart.</p>
+{% if disabled %}<p class="muted">Admin is off. Set ADMIN_PASSWORD (12 or more characters) and a long SECRET_KEY in your environment, then restart.</p>
 {% else %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
 <input name="password" type="password" placeholder="Admin password" required autofocus><button>Log in</button></form>{% endif %}</div>{% endblock %}

@@ -1,13 +1,17 @@
-"""Run: python tests/checks_features.py   (uses DATABASE_URL if set, otherwise a throwaway SQLite file)."""
+"""Run: python tests/checks_features.py   (uses TEST_DATABASE_URL, a local throwaway Postgres, if set; otherwise a throwaway SQLite file)."""
 import os, re, sys, shutil, json, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("SECRET_KEY", "test-key-long-enough-1234567890")
-os.environ["ADMIN_PASSWORD"] = "adminpw"
-url = os.environ.get("DATABASE_URL", "")
+os.environ["ADMIN_PASSWORD"] = "adminpw-test-1234"
+os.environ["DATABASE_URL"] = ""   # never let .env point the tests at a real database
+url = os.environ.get("TEST_DATABASE_URL", "")
 if url:
+    if not re.search(r"@(localhost|127\.0\.0\.1)[:/]", url) and os.environ.get("ALLOW_REMOTE_TESTS") != "1":
+        sys.exit("Refusing to run: TEST_DATABASE_URL must be a local throwaway database (the tests wipe it).")
     import psycopg
     with psycopg.connect(url, autocommit=True) as c:
         c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+    os.environ["DATABASE_URL"] = url
 else:
     shutil.rmtree("instance", ignore_errors=True)
 import app as A, gemini
@@ -22,7 +26,7 @@ def sql(q, *p):
 def text(r): return r.get_data(as_text=True)
 
 admin = A.app.test_client()
-admin.post('/admin/login', data=dict(csrf=tok(text(admin.get('/admin/login'))), password='adminpw'))
+admin.post('/admin/login', data=dict(csrf=tok(text(admin.get('/admin/login'))), password='adminpw-test-1234'))
 def new_user(name):
     t = tok(text(admin.get('/admin')))
     page = text(admin.post('/admin/new', data=dict(csrf=t, name=name, months='12'), follow_redirects=True))

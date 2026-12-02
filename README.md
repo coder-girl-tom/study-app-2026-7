@@ -9,7 +9,8 @@ A private study and journaling space with Gemini. One account per client, sold w
 3. Leave DATABASE_URL empty: it uses a local SQLite file in `instance/`.
 4. `python app.py`, then open http://127.0.0.1:5000/admin/login
 
-Run the checks any time (set DATABASE_URL first to run them against Postgres):
+Run the checks any time. They never touch your real database. To also test against a local throwaway
+Postgres, set TEST_DATABASE_URL (it must be on localhost, because the tests wipe it):
 `python tests/checks.py` and `python tests/checks_features.py`
 Regenerate the SQL file after changing tables: `python scripts/make_schema.py > schema.sql`
 

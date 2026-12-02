@@ -20,5 +20,5 @@ jobs:
       - name: Tests on SQLite
         run: python tests/checks.py && python tests/checks_features.py
       - name: Tests on Postgres
-        env: {DATABASE_URL: "postgresql://postgres:testpw@localhost:5432/myspace"}
+        env: {TEST_DATABASE_URL: "postgresql://postgres:testpw@localhost:5432/myspace"}
         run: python tests/checks.py && python tests/checks_features.py
