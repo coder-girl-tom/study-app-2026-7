@@ -1,0 +1,15 @@
+[project]
+name = "my-space"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "flask",
+    "pypdf",
+    "pg8000",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

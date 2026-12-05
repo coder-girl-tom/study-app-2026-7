@@ -1,6 +1,7 @@
 """Run: python tests/checks_features.py   (uses TEST_DATABASE_URL, a local throwaway Postgres, if set; otherwise a throwaway SQLite file)."""
 import os, re, sys, shutil, json, datetime as dt
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ.setdefault("SECRET_KEY", "test-key-long-enough-1234567890")
 os.environ["ADMIN_PASSWORD"] = "adminpw-test-1234"
 os.environ["DATABASE_URL"] = ""   # never let .env point the tests at a real database
@@ -8,12 +9,18 @@ url = os.environ.get("TEST_DATABASE_URL", "")
 if url:
     if not re.search(r"@(localhost|127\.0\.0\.1)[:/]", url) and os.environ.get("ALLOW_REMOTE_TESTS") != "1":
         sys.exit("Refusing to run: TEST_DATABASE_URL must be a local throwaway database (the tests wipe it).")
-    import psycopg
-    with psycopg.connect(url, autocommit=True) as c:
-        c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+    import pg8000.dbapi as pg
+    from urllib.parse import urlparse, unquote
+    u = urlparse(url)
+    c = pg.connect(host=u.hostname, port=u.port or 5432, user=unquote(u.username or ""), password=unquote(u.password or ""), database=u.path.lstrip("/"))
+    c.autocommit = True
+    cur = c.cursor()
+    cur.execute("DROP SCHEMA public CASCADE")
+    cur.execute("CREATE SCHEMA public")
+    c.close()
     os.environ["DATABASE_URL"] = url
 else:
-    shutil.rmtree("instance", ignore_errors=True)
+    shutil.rmtree(os.path.join(ROOT, "src", "instance"), ignore_errors=True)
 import app as A, gemini
 
 tok = lambda h: re.search(r'name="csrf" value="([^"]+)"', h).group(1)
@@ -174,5 +181,28 @@ ok("past paper + mock appear on marks", 'Mathematics' in page)
 # ---- daily Gemini cap ----
 sql("UPDATE gemini_use SET n = 80 WHERE user_id = (SELECT id FROM users WHERE username='ayesha')")
 ok("daily Gemini cap enforced", "Gemini limit" in text(a.post('/insights/report', data=dict(csrf=t), follow_redirects=True)))
+
+# ---- Cloudflare path: templates bundle, secrets from the Worker env, client IP ----
+import importlib.util
+from jinja2 import DictLoader
+import subprocess
+subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "build_templates.py")], check=True, capture_output=True)
+import templates_bundle
+folder = os.path.join(ROOT, "templates")
+ok("templates bundle matches the template files", templates_bundle.TEMPLATES == {n: open(os.path.join(folder, n), encoding="utf-8").read() for n in os.listdir(folder) if n.endswith(".html")})
+orig_loader = A.app.jinja_env.loader
+A.app.jinja_env.loader = DictLoader(templates_bundle.TEMPLATES)
+ok("every page renders from the bundle (no template files)", all(a.get(p).status_code == 200 for p in pages) and 'class="side"' in text(a.get('/')))
+A.app.jinja_env.loader = orig_loader
+class FakeEnv:  # what Cloudflare passes in request.environ["workers.env"]
+    def __init__(self, **kw): self.__dict__.update(kw)
+from werkzeug.test import Client
+wrapped = A.WorkersEnv(A.app.wsgi_app)
+c1 = Client(wrapped)
+r = c1.get('/login', environ_overrides={"workers.env": FakeEnv(SECRET_KEY="short")})
+ok("worker refuses to run with a missing or short SECRET_KEY", r.status_code == 500 and b"SECRET_KEY" in r.data)
+r = c1.get('/login', environ_overrides={"workers.env": FakeEnv(SECRET_KEY="a-long-worker-secret-1234567890", GEMINI_API_KEY="k")})
+ok("worker env secrets are applied", r.status_code == 200 and os.environ.get("GEMINI_API_KEY") == "k")
+A.WORKERS_ENV = None
 print("\nALL PASSED" if not fails else "\nFAILED: %s" % fails)
 sys.exit(1 if fails else 0)

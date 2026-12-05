@@ -1,0 +1,4 @@
+# Local Cloudflare dev (uv run pywrangler dev). Never commit the real file.
+SECRET_KEY=change-me-to-24-or-more-random-characters
+ADMIN_PASSWORD=choose-a-password-of-12-or-more-characters
+GEMINI_API_KEY=

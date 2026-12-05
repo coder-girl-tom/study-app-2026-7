@@ -15,8 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
-      - run: pip install -r requirements.txt
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements-local.txt}
+      - run: pip install -r requirements-local.txt
+      - name: Template bundle is up to date
+        run: python scripts/build_templates.py && git diff --exit-code src/templates_bundle.py
+      - name: schema.sql is up to date
+        run: python scripts/make_schema.py > /tmp/schema.sql && diff /tmp/schema.sql schema.sql
       - name: Tests on SQLite
         run: python tests/checks.py && python tests/checks_features.py
       - name: Tests on Postgres

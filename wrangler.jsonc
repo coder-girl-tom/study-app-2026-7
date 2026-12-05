@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-space",
+  "main": "src/worker.py",
+  "compatibility_date": "2026-12-02",
+  "compatibility_flags": ["python_workers"],
+  "assets": { "directory": "./public/" },
+  "vars": { "GEMINI_MODEL": "gemini-2.5-flash" },
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "PASTE-YOUR-HYPERDRIVE-ID-HERE" }
+  ]
+}

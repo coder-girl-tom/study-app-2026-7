@@ -1,6 +1,7 @@
 """Prints the Postgres schema (for Neon's SQL editor): python scripts/make_schema.py > schema.sql"""
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ.pop("DATABASE_URL", None)
 import app as A  # noqa: E402
 schema = A.SCHEMA.replace("{PK}", "SERIAL PRIMARY KEY").replace("{REAL}", "DOUBLE PRECISION")

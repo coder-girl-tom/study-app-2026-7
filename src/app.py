@@ -1,4 +1,5 @@
-import os, sqlite3, secrets, json, time, hmac, hashlib, calendar, datetime as dt
+import os, sys, secrets, json, time, hmac, hashlib, calendar, datetime as dt
+from urllib.parse import urlparse, unquote
 from functools import wraps
 from flask import (Flask, g, render_template, request, redirect, url_for,
                    session, flash, abort, Response)
@@ -9,22 +10,30 @@ import features
 from markupsafe import Markup
 from gemini import extract_pdf_text, generate_json, normalize, GeminiError
 
+IS_WORKERS = sys.platform == "emscripten"  # True when running as a Cloudflare Python Worker
+try:
+    import sqlite3
+except ImportError:  # not available on Workers, which always use Postgres
+    sqlite3 = None
+
 try:
     from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
     pass
 
-app = Flask(__name__)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(__name__, template_folder=os.path.join(ROOT, "templates"),
+            static_folder=os.path.join(ROOT, "public", "static"), static_url_path="/static")
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    SESSION_COOKIE_SECURE=IS_WORKERS or os.environ.get("COOKIE_SECURE", "0") == "1",
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
 )
 _key = app.config["SECRET_KEY"]
-if (_key == "dev-only-change-me" or len(_key) < 24) and __name__ != "__main__" and os.environ.get("ALLOW_INSECURE_DEV") != "1":
+if (_key == "dev-only-change-me" or len(_key) < 24) and not IS_WORKERS and __name__ != "__main__" and os.environ.get("ALLOW_INSECURE_DEV") != "1":
     # a known key would let anyone forge a login cookie
     raise RuntimeError("Set SECRET_KEY to a long random string (24+ characters) in the environment.")
 
@@ -32,16 +41,17 @@ hops = int(os.environ.get("PROXY_HOPS", "0") or 0)
 if hops:  # behind Cloudflare / a host proxy: trust that many X-Forwarded-* hops
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops)
 
-os.makedirs(app.instance_path, exist_ok=True)
+if not IS_WORKERS:
+    os.makedirs(app.instance_path, exist_ok=True)
 DB_PATH = os.path.join(app.instance_path, "space.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-USE_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
-if USE_PG:
-    import psycopg
-    from psycopg.rows import dict_row
-    IntegrityError = psycopg.errors.IntegrityError
-else:
-    IntegrityError = sqlite3.IntegrityError
+WORKERS_ENV = None  # the Worker's bindings and secrets, set on every request when running on Cloudflare
+USE_PG = IS_WORKERS or DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+
+class IntegrityError(Exception):
+    """A unique-constraint violation, the same for SQLite and Postgres."""
+
 
 THEMES = {"brown": "Warm brown", "dusk": "Dusk", "paper": "Paper", "forest": "Forest"}
 MOODS = {1: "😞", 2: "😕", 3: "😐", 4: "🙂", 5: "😄"}
@@ -90,19 +100,69 @@ CREATE TABLE IF NOT EXISTS attempts(key TEXT NOT NULL, ts {REAL} NOT NULL);
 SCHEMA += features.SCHEMA_EXTRA
 
 
+def _is_unique_violation(e):
+    if sqlite3 is not None and isinstance(e, sqlite3.IntegrityError):
+        return True
+    return "23505" in str(e) or "duplicate key" in str(e).lower()
+
+
+def _pg_connect():
+    import pg8000.dbapi as pg
+    hd = getattr(WORKERS_ENV, "HYPERDRIVE", None) if IS_WORKERS else None
+    if hd is not None:  # Cloudflare Hyperdrive: it handles TLS to Neon, so no ssl here
+        return pg.connect(host=hd.host, port=int(hd.port), user=hd.user, password=hd.password,
+                          database=hd.database, timeout=20)
+    u = urlparse(DATABASE_URL)
+    kw = dict(host=u.hostname, port=u.port or 5432, user=unquote(u.username or ""),
+              password=unquote(u.password or ""), database=(u.path or "/").lstrip("/"), timeout=20)
+    if u.hostname not in ("localhost", "127.0.0.1"):
+        kw["ssl_context"] = True  # Neon requires TLS
+    return pg.connect(**kw)
+
+
+class _PgCursor:
+    """Gives Postgres rows the same dict-style access SQLite rows have."""
+
+    def __init__(self, cur):
+        self.cur = cur
+        self.cols = [c[0] for c in (cur.description or [])]
+        self.rowcount = cur.rowcount
+
+    def _row(self, r):
+        return None if r is None else dict(zip(self.cols, r))
+
+    def fetchone(self):
+        return self._row(self.cur.fetchone())
+
+    def fetchall(self):
+        return [self._row(r) for r in self.cur.fetchall()]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
 class DB:
     """Tiny wrapper so the same SQL runs on SQLite (local) and Postgres (Neon)."""
 
     def __init__(self):
         if USE_PG:
-            self.conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, prepare_threshold=None)
+            self.conn = _pg_connect()
         else:
             self.conn = sqlite3.connect(DB_PATH)
             self.conn.row_factory = sqlite3.Row
             self.conn.execute("PRAGMA foreign_keys = ON")
 
     def execute(self, sql, params=()):
-        return self.conn.execute(sql.replace("?", "%s") if USE_PG else sql, params)
+        try:
+            if USE_PG:
+                cur = self.conn.cursor()
+                cur.execute(sql.replace("?", "%s"), tuple(params))
+                return _PgCursor(cur)
+            return self.conn.execute(sql, params)
+        except Exception as e:
+            if _is_unique_violation(e):
+                raise IntegrityError(str(e)) from e
+            raise
 
     def commit(self):
         self.conn.commit()
@@ -124,7 +184,10 @@ def db():
 def close_db(_):
     d = g.pop("db", None)
     if d:
-        d.close()
+        try:
+            d.close()
+        except Exception:
+            pass
 
 
 def init_db():
@@ -150,7 +213,45 @@ def init_db():
         d.close()
 
 
-init_db()
+if not IS_WORKERS:  # on Cloudflare, create the tables once by running schema.sql in Neon
+    init_db()
+
+
+def client_ip():
+    if IS_WORKERS:  # Cloudflare sets this header itself, a visitor cannot fake it
+        return request.headers.get("CF-Connecting-IP", "?")
+    return request.remote_addr or "?"
+
+
+class WorkersEnv:
+    """On Cloudflare, copies the Worker's secrets into the app before each request."""
+    NAMES = ("SECRET_KEY", "ADMIN_PASSWORD", "GEMINI_API_KEY", "GEMINI_MODEL")
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    def __call__(self, environ, start_response):
+        global WORKERS_ENV
+        env = environ.get("workers.env")
+        if env is not None:
+            WORKERS_ENV = env
+            for n in self.NAMES:
+                v = getattr(env, n, None)
+                if v:
+                    os.environ[n] = str(v)
+            key = os.environ.get("SECRET_KEY", "")
+            if len(key) < 24:
+                start_response("500 Internal Server Error", [("Content-Type", "text/plain")])
+                return [b"SECRET_KEY is missing or too short. Add it as a Worker secret (24+ characters)."]
+            app.config["SECRET_KEY"] = key
+        return self.inner(environ, start_response)
+
+
+if IS_WORKERS:
+    from jinja2 import DictLoader
+    from templates_bundle import TEMPLATES  # Workers cannot read template files, so they ship as code
+    app.jinja_env.loader = DictLoader(TEMPLATES)
+    app.wsgi_app = WorkersEnv(app.wsgi_app)
 
 
 def today():
@@ -265,7 +366,7 @@ def register():
 @app.route("/activate", methods=["GET", "POST"])
 def activate():
     if request.method == "POST":
-        key = "activate:" + (request.remote_addr or "?")
+        key = "activate:" + client_ip()
         if too_many(key):
             flash("Too many tries. Wait ten minutes and try again.")
             return render_template("activate.html")
@@ -308,7 +409,7 @@ def activate():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        key = "login:" + (request.remote_addr or "?")
+        key = "login:" + client_ip()
         if too_many(key):
             flash("Too many tries. Wait ten minutes and try again.")
             return render_template("login.html")
@@ -384,7 +485,7 @@ def admin_login():
     if len(pw) < 12 or app.config["SECRET_KEY"] == DEFAULT_KEY:
         return render_template("admin_login.html", disabled=True)
     if request.method == "POST":
-        key = "admin:" + (request.remote_addr or "?")
+        key = "admin:" + client_ip()
         if too_many(key):
             flash("Too many tries. Wait ten minutes and try again.")
         elif hmac.compare_digest(request.form.get("password", "").encode(), pw.encode()):

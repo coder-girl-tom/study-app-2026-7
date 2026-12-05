@@ -1,9 +1,13 @@
 .env
+.dev.vars
 instance/
 __pycache__/
 *.pyc
 venv/
 .venv/
+node_modules/
+.wrangler/
+python_modules/
 .idea/
 .vscode/
 .DS_Store

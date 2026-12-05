@@ -1,6 +1,7 @@
 """Run: python tests/checks.py   (uses TEST_DATABASE_URL, a local throwaway Postgres, if set; otherwise a throwaway SQLite file)."""
 import os, re, sys, shutil, io
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ.setdefault("SECRET_KEY", "test-key-long-enough-1234567890")
 os.environ["ADMIN_PASSWORD"] = "adminpw-test-1234"
 os.environ["DATABASE_URL"] = ""   # never let .env point the tests at a real database
@@ -8,12 +9,18 @@ url = os.environ.get("TEST_DATABASE_URL", "")
 if url:
     if not re.search(r"@(localhost|127\.0\.0\.1)[:/]", url) and os.environ.get("ALLOW_REMOTE_TESTS") != "1":
         sys.exit("Refusing to run: TEST_DATABASE_URL must be a local throwaway database (the tests wipe it).")
-    import psycopg
-    with psycopg.connect(url, autocommit=True) as c:
-        c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+    import pg8000.dbapi as pg
+    from urllib.parse import urlparse, unquote
+    u = urlparse(url)
+    c = pg.connect(host=u.hostname, port=u.port or 5432, user=unquote(u.username or ""), password=unquote(u.password or ""), database=u.path.lstrip("/"))
+    c.autocommit = True
+    cur = c.cursor()
+    cur.execute("DROP SCHEMA public CASCADE")
+    cur.execute("CREATE SCHEMA public")
+    c.close()
     os.environ["DATABASE_URL"] = url
 else:
-    shutil.rmtree("instance", ignore_errors=True)
+    shutil.rmtree(os.path.join(ROOT, "src", "instance"), ignore_errors=True)
 import app as A
 
 tok = lambda h: re.search(r'name="csrf" value="([^"]+)"', h).group(1)
